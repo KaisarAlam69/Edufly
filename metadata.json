@@ -1,0 +1,6 @@
+{
+  "name": "EduFly",
+  "description": "EduFly - The Golden Butter: Interactive Class 6-12 learning universe with 1-Hour Mastery, Virtual Experiment Lab, Coding Corner, Redstone social feed, AI Doubt Solver, and Owner Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

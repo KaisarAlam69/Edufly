@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account, profile, preferences, and learning progress for students and the Owner Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["owner", "student"] },
+        "studentClass": { "type": "integer" },
+        "board": { "type": "string", "enum": ["CBSE", "ICSE", "State Board", "NCERT"] },
+        "schoolName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "age": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "levelTitle": { "type": "string" },
+        "badges": { "type": "array" },
+        "completedChapters": { "type": "array" },
+        "bookmarkedChapters": { "type": "array" },
+        "referralCode": { "type": "string" },
+        "dailyChallengeDate": { "type": "string" },
+        "dailySpinDate": { "type": "string" },
+        "banned": { "type": "boolean" },
+        "hinglishMode": { "type": "boolean" },
+        "darkMode": { "type": "boolean" },
+        "parentTimeLimitMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "role", "studentClass", "board", "avatarId", "xp", "coins", "streak", "banned", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard and creator summary for a student or owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "studentClass": { "type": "integer" },
+        "schoolName": { "type": "string" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "completedCount": { "type": "integer" },
+        "badges": { "type": "array" },
+        "ownerAccount": { "type": "boolean" },
+        "publicProfile": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "avatarId", "studentClass", "xp", "coins", "streak", "completedCount", "ownerAccount", "publicProfile", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Curriculum chapter with the 1-Hour Mastery 8-step flow, video URL, notes, mind map, and PYQ.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "studentClass": { "type": "integer" },
+        "board": { "type": "string" },
+        "subject": { "type": "string" },
+        "topicSummary": { "type": "string" },
+        "magicStory": { "type": "string" },
+        "visualConcept": { "type": "string" },
+        "logicBuilder": { "type": "string" },
+        "experimentTitle": { "type": "string" },
+        "experimentSteps": { "type": "string" },
+        "codingCorner": { "type": "string" },
+        "goldenRevision": { "type": "string" },
+        "mindMapNodes": { "type": "array" },
+        "videoUrl": { "type": "string" },
+        "notesContent": { "type": "string" },
+        "pyqQuestion": { "type": "string" },
+        "pyqSolution": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "studentClass", "board", "subject", "topicSummary", "magicStory", "visualConcept", "logicBuilder", "experimentTitle", "experimentSteps", "goldenRevision", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Practice quiz or mock test linked to a chapter or board exam.",
+      "type": "object",
+      "properties": {
+        "chapterId": { "type": "string" },
+        "title": { "type": "string" },
+        "studentClass": { "type": "integer" },
+        "subject": { "type": "string" },
+        "quizType": { "type": "string", "enum": ["chapter", "unit", "board_mock", "daily"] },
+        "questions": { "type": "array" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chapterId", "title", "studentClass", "subject", "quizType", "questions", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Experiment": {
+      "title": "Experiment",
+      "description": "Virtual and safe try-at-home science experiment with interactive simulation type.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "studentClass": { "type": "integer" },
+        "aim": { "type": "string" },
+        "materials": { "type": "array" },
+        "steps": { "type": "array" },
+        "observation": { "type": "string" },
+        "conclusion": { "type": "string" },
+        "safetyWarning": { "type": "string" },
+        "simulationType": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "studentClass", "aim", "materials", "steps", "observation", "conclusion", "safetyWarning", "simulationType", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RedstonePost": {
+      "title": "RedstonePost",
+      "description": "Kid-safe community feed post for experiments, coding projects, drawings, and achievements.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "authorClass": { "type": "integer" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "postType": { "type": "string", "enum": ["photo", "experiment", "code", "text", "drawing"] },
+        "codeSnippet": { "type": "string" },
+        "codeLanguage": { "type": "string" },
+        "imageUri": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "pinned": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "likesCount": { "type": "integer" },
+        "likedBy": { "type": "array" },
+        "commentsCount": { "type": "integer" },
+        "reportCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorAvatar", "authorClass", "title", "description", "postType", "status", "pinned", "featured", "likesCount", "likedBy", "commentsCount", "reportCount", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Filtered comment on a Redstone post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "text": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "authorAvatar", "text", "approved", "createdAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Student quiz attempt record stored under users/{userId}/quizResults.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "quizTitle": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "coinsEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quizId", "quizTitle", "score", "totalQuestions", "xpEarned", "coinsEarned", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Owner-published announcement, live class schedule, or home banner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "kind": { "type": "string", "enum": ["announcement", "live_class", "banner"] },
+        "scheduleTime": { "type": "string" },
+        "subject": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "kind", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CodingProject": {
+      "title": "CodingProject",
+      "description": "Coding lesson or student project created in the Coding Corner.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "title": { "type": "string" },
+        "language": { "type": "string" },
+        "code": { "type": "string" },
+        "outputPreview": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "title", "language", "code", "likesCount", "published", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account and progress data."
+    },
+    "/users/{userId}/quizResults/{resultId}": {
+      "schema": { "$ref": "#/entities/QuizResult" },
+      "description": "Quiz attempt scores and rewards for a user."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries."
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "EduFly 1-Hour Mastery curriculum chapters."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "Quizzes and mock tests."
+    },
+    "/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/Experiment" },
+      "description": "Virtual and try-at-home science experiments."
+    },
+    "/redstonePosts/{postId}": {
+      "schema": { "$ref": "#/entities/RedstonePost" },
+      "description": "Community showcase posts moderated by Owner."
+    },
+    "/redstonePosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Filtered student comments on Redstone posts."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Owner announcements, live classes, and banners."
+    },
+    "/codingProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/CodingProject" },
+      "description": "Coding lessons and student coding projects."
+    }
+  }
+}

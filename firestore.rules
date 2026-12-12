@@ -1,0 +1,472 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped Super Admin Owner check: strictly requires verified Google email
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'alamkaisar.yt69@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.displayName, 1, 60) &&
+             isBoundedString(data.email, 3, 120) &&
+             data.role in ['owner', 'student'] &&
+             data.studentClass is int && data.studentClass >= 6 && data.studentClass <= 12 &&
+             data.board in ['CBSE', 'ICSE', 'State Board', 'NCERT'] &&
+             (!('schoolName' in data) || isBoundedString(data.schoolName, 0, 100)) &&
+             isBoundedString(data.avatarId, 1, 40) &&
+             (!('age' in data) || (data.age is int && data.age >= 6 && data.age <= 99)) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.streak is int && data.streak >= 0 && data.streak <= 3650 &&
+             (!('levelTitle' in data) || isBoundedString(data.levelTitle, 1, 40)) &&
+             (!('badges' in data) || isBoundedStringList(data.badges, 30)) &&
+             (!('completedChapters' in data) || isBoundedStringList(data.completedChapters, 200)) &&
+             (!('bookmarkedChapters' in data) || isBoundedStringList(data.bookmarkedChapters, 200)) &&
+             (!('referralCode' in data) || isBoundedString(data.referralCode, 0, 20)) &&
+             (!('dailyChallengeDate' in data) || isBoundedString(data.dailyChallengeDate, 0, 20)) &&
+             (!('dailySpinDate' in data) || isBoundedString(data.dailySpinDate, 0, 20)) &&
+             data.banned is bool &&
+             (!('hinglishMode' in data) || data.hinglishMode is bool) &&
+             (!('darkMode' in data) || data.darkMode is bool) &&
+             (!('parentTimeLimitMinutes' in data) || (data.parentTimeLimitMinutes is int && data.parentTimeLimitMinutes >= 15 && data.parentTimeLimitMinutes <= 480)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.displayName, 1, 60) &&
+             isBoundedString(data.avatarId, 1, 40) &&
+             data.studentClass is int && data.studentClass >= 6 && data.studentClass <= 12 &&
+             (!('schoolName' in data) || isBoundedString(data.schoolName, 0, 100)) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.streak is int && data.streak >= 0 && data.streak <= 3650 &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 500 &&
+             (!('badges' in data) || isBoundedStringList(data.badges, 30)) &&
+             data.ownerAccount is bool &&
+             data.publicProfile is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChapter(data) {
+      return isBoundedString(data.title, 2, 120) &&
+             data.studentClass is int && data.studentClass >= 6 && data.studentClass <= 12 &&
+             isBoundedString(data.board, 2, 30) &&
+             isBoundedString(data.subject, 2, 40) &&
+             isBoundedString(data.topicSummary, 2, 400) &&
+             isBoundedString(data.magicStory, 5, 5000) &&
+             isBoundedString(data.visualConcept, 5, 5000) &&
+             isBoundedString(data.logicBuilder, 5, 5000) &&
+             isBoundedString(data.experimentTitle, 2, 150) &&
+             isBoundedString(data.experimentSteps, 5, 3000) &&
+             (!('codingCorner' in data) || isBoundedString(data.codingCorner, 0, 4000)) &&
+             isBoundedString(data.goldenRevision, 5, 4000) &&
+             (!('mindMapNodes' in data) || isBoundedStringList(data.mindMapNodes, 20)) &&
+             (!('videoUrl' in data) || isBoundedString(data.videoUrl, 0, 300)) &&
+             (!('notesContent' in data) || isBoundedString(data.notesContent, 0, 6000)) &&
+             (!('pyqQuestion' in data) || isBoundedString(data.pyqQuestion, 0, 1000)) &&
+             (!('pyqSolution' in data) || isBoundedString(data.pyqSolution, 0, 2000)) &&
+             data.published is bool &&
+             isBoundedString(data.createdBy, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuiz(data) {
+      return isBoundedString(data.chapterId, 1, 128) &&
+             isBoundedString(data.title, 2, 120) &&
+             data.studentClass is int && data.studentClass >= 6 && data.studentClass <= 12 &&
+             isBoundedString(data.subject, 2, 40) &&
+             data.quizType in ['chapter', 'unit', 'board_mock', 'daily'] &&
+             data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 25 &&
+             data.published is bool &&
+             isBoundedString(data.createdBy, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExperiment(data) {
+      return isBoundedString(data.title, 2, 120) &&
+             isBoundedString(data.category, 2, 40) &&
+             data.studentClass is int && data.studentClass >= 6 && data.studentClass <= 12 &&
+             isBoundedString(data.aim, 4, 500) &&
+             isBoundedStringList(data.materials, 20) &&
+             isBoundedStringList(data.steps, 20) &&
+             isBoundedString(data.observation, 4, 1000) &&
+             isBoundedString(data.conclusion, 4, 1000) &&
+             isBoundedString(data.safetyWarning, 4, 500) &&
+             isBoundedString(data.simulationType, 2, 40) &&
+             data.published is bool &&
+             isBoundedString(data.createdBy, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRedstonePost(data) {
+      return isBoundedString(data.authorId, 1, 128) &&
+             isBoundedString(data.authorName, 1, 60) &&
+             isBoundedString(data.authorAvatar, 1, 40) &&
+             data.authorClass is int && data.authorClass >= 6 && data.authorClass <= 12 &&
+             isBoundedString(data.title, 2, 120) &&
+             isBoundedString(data.description, 2, 2000) &&
+             data.postType in ['photo', 'experiment', 'code', 'text', 'drawing'] &&
+             (!('codeSnippet' in data) || isBoundedString(data.codeSnippet, 0, 4000)) &&
+             (!('codeLanguage' in data) || isBoundedString(data.codeLanguage, 0, 30)) &&
+             (!('imageUri' in data) || isBoundedString(data.imageUri, 0, 500)) &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.pinned is bool &&
+             data.featured is bool &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000 &&
+             isBoundedStringList(data.likedBy, 200) &&
+             data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 100000 &&
+             data.reportCount is int && data.reportCount >= 0 && data.reportCount <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data) {
+      return isBoundedString(data.postId, 1, 128) &&
+             isBoundedString(data.authorId, 1, 128) &&
+             isBoundedString(data.authorName, 1, 60) &&
+             isBoundedString(data.authorAvatar, 1, 40) &&
+             isBoundedString(data.text, 1, 500) &&
+             data.approved is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidQuizResult(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.quizId, 1, 128) &&
+             isBoundedString(data.quizTitle, 1, 120) &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.coinsEarned is int && data.coinsEarned >= 0 && data.coinsEarned <= 5000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return isBoundedString(data.title, 2, 120) &&
+             isBoundedString(data.message, 2, 1000) &&
+             data.kind in ['announcement', 'live_class', 'banner'] &&
+             (!('scheduleTime' in data) || isBoundedString(data.scheduleTime, 0, 100)) &&
+             (!('subject' in data) || isBoundedString(data.subject, 0, 40)) &&
+             data.active is bool &&
+             isBoundedString(data.createdBy, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCodingProject(data) {
+      return isBoundedString(data.authorId, 1, 128) &&
+             isBoundedString(data.authorName, 1, 60) &&
+             isBoundedString(data.title, 2, 120) &&
+             isBoundedString(data.language, 1, 30) &&
+             isBoundedString(data.code, 1, 6000) &&
+             (!('outputPreview' in data) || isBoundedString(data.outputPreview, 0, 2000)) &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. Private User Profiles (PII isolated to owner of doc or Super Admin Owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'studentClass', 'board', 'avatarId', 'xp', 'coins', 'streak', 'banned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'studentClass', 'board', 'schoolName', 'avatarId', 'age', 'xp', 'coins', 'streak', 'levelTitle', 'badges', 'completedChapters', 'bookmarkedChapters', 'referralCode', 'dailyChallengeDate', 'dailySpinDate', 'banned', 'hinglishMode', 'darkMode', 'parentTimeLimitMinutes', 'createdAt', 'updatedAt']) &&
+                       (incoming().role == 'student' || isOwnerAdmin()) &&
+                       (incoming().banned == false || isOwnerAdmin()) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwnerAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().banned == existing().banned &&
+                           incoming().email == existing().email &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'studentClass', 'board', 'schoolName',
+                             'avatarId', 'age', 'xp', 'coins', 'streak', 'levelTitle',
+                             'badges', 'completedChapters', 'bookmarkedChapters',
+                             'referralCode', 'dailyChallengeDate', 'dailySpinDate',
+                             'hinglishMode', 'darkMode', 'parentTimeLimitMinutes', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && isOwnerAdmin();
+
+      match /quizResults/{resultId} {
+        allow get: if isValidId(userId) && isValidId(resultId) && (isOwner(userId) || isOwnerAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+        allow create: if isValidId(userId) && isValidId(resultId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'quizId', 'quizTitle', 'score', 'totalQuestions', 'xpEarned', 'coinsEarned', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'quizId', 'quizTitle', 'score', 'totalQuestions', 'xpEarned', 'coinsEarned', 'createdAt']) &&
+                         isValidQuizResult(incoming());
+        allow delete: if isValidId(userId) && isValidId(resultId) && isOwnerAdmin();
+      }
+    }
+
+    // 2. Public Non-PII Leaderboard
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().publicProfile == true || isOwner(userId) || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.publicProfile == true || resource.data.userId == request.auth.uid || isOwnerAdmin());
+
+      allow create: if isValidId(userId) &&
+                       (isOwner(userId) || isOwnerAdmin()) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'avatarId', 'studentClass', 'xp', 'coins', 'streak', 'completedCount', 'ownerAccount', 'publicProfile', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'avatarId', 'studentClass', 'schoolName', 'xp', 'coins', 'streak', 'completedCount', 'badges', 'ownerAccount', 'publicProfile', 'createdAt', 'updatedAt']) &&
+                       (incoming().ownerAccount == false || isOwnerAdmin()) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwnerAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().ownerAccount == existing().ownerAccount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'avatarId', 'studentClass', 'schoolName',
+                             'xp', 'coins', 'streak', 'completedCount', 'badges',
+                             'publicProfile', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && isOwnerAdmin();
+    }
+
+    // 3. Curriculum Chapters (Owner Admin manages; signed-in students read published)
+    match /chapters/{chapterId} {
+      allow get: if isSignedIn() && isValidId(chapterId) && (existing().published == true || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isOwnerAdmin());
+
+      allow create: if isOwnerAdmin() &&
+                       isValidId(chapterId) &&
+                       incoming().keys().hasAll(['title', 'studentClass', 'board', 'subject', 'topicSummary', 'magicStory', 'visualConcept', 'logicBuilder', 'experimentTitle', 'experimentSteps', 'goldenRevision', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'studentClass', 'board', 'subject', 'topicSummary', 'magicStory', 'visualConcept', 'logicBuilder', 'experimentTitle', 'experimentSteps', 'codingCorner', 'goldenRevision', 'mindMapNodes', 'videoUrl', 'notesContent', 'pyqQuestion', 'pyqSolution', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidChapter(incoming());
+
+      allow update: if isOwnerAdmin() &&
+                       isValidId(chapterId) &&
+                       isValidChapter(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy;
+
+      allow delete: if isOwnerAdmin() && isValidId(chapterId);
+    }
+
+    // 4. Quizzes (Owner Admin manages; signed-in students read published)
+    match /quizzes/{quizId} {
+      allow get: if isSignedIn() && isValidId(quizId) && (existing().published == true || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isOwnerAdmin());
+
+      allow create: if isOwnerAdmin() &&
+                       isValidId(quizId) &&
+                       incoming().keys().hasAll(['chapterId', 'title', 'studentClass', 'subject', 'quizType', 'questions', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['chapterId', 'title', 'studentClass', 'subject', 'quizType', 'questions', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidQuiz(incoming());
+
+      allow update: if isOwnerAdmin() &&
+                       isValidId(quizId) &&
+                       isValidQuiz(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy;
+
+      allow delete: if isOwnerAdmin() && isValidId(quizId);
+    }
+
+    // 5. Virtual Experiments (Owner Admin manages; signed-in students read published)
+    match /experiments/{experimentId} {
+      allow get: if isSignedIn() && isValidId(experimentId) && (existing().published == true || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isOwnerAdmin());
+
+      allow create: if isOwnerAdmin() &&
+                       isValidId(experimentId) &&
+                       incoming().keys().hasAll(['title', 'category', 'studentClass', 'aim', 'materials', 'steps', 'observation', 'conclusion', 'safetyWarning', 'simulationType', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'category', 'studentClass', 'aim', 'materials', 'steps', 'observation', 'conclusion', 'safetyWarning', 'simulationType', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidExperiment(incoming());
+
+      allow update: if isOwnerAdmin() &&
+                       isValidId(experimentId) &&
+                       isValidExperiment(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy;
+
+      allow delete: if isOwnerAdmin() && isValidId(experimentId);
+    }
+
+    // 6. Redstone Social Feed (Moderated by Owner Admin)
+    match /redstonePosts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && (existing().status == 'approved' || existing().authorId == request.auth.uid || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.status == 'approved' || resource.data.authorId == request.auth.uid || isOwnerAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'authorAvatar', 'authorClass', 'title', 'description', 'postType', 'status', 'pinned', 'featured', 'likesCount', 'likedBy', 'commentsCount', 'reportCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorAvatar', 'authorClass', 'title', 'description', 'postType', 'codeSnippet', 'codeLanguage', 'imageUri', 'status', 'pinned', 'featured', 'likesCount', 'likedBy', 'commentsCount', 'reportCount', 'createdAt', 'updatedAt']) &&
+                       (incoming().status == 'pending' || isOwnerAdmin()) &&
+                       (incoming().pinned == false || isOwnerAdmin()) &&
+                       (incoming().featured == false || isOwnerAdmin()) &&
+                       isValidRedstonePost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidRedstonePost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwnerAdmin() ||
+                         (
+                           existing().status == 'approved' &&
+                           incoming().status == existing().status &&
+                           incoming().pinned == existing().pinned &&
+                           incoming().featured == existing().featured &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'likedBy', 'commentsCount', 'reportCount', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().status == existing().status &&
+                           incoming().pinned == existing().pinned &&
+                           incoming().featured == existing().featured &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'codeSnippet', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && (existing().authorId == request.auth.uid || isOwnerAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) && (existing().approved == true || existing().authorId == request.auth.uid || isOwnerAdmin());
+        allow list: if isSignedIn() && isValidId(postId) && (resource.data.approved == true || isOwnerAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'authorAvatar', 'text', 'approved', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'authorAvatar', 'text', 'approved', 'createdAt']) &&
+                         isValidComment(incoming());
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && (existing().authorId == request.auth.uid || isOwnerAdmin());
+      }
+    }
+
+    // 7. Announcements, Live Classes & Home Banners
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && (existing().active == true || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isOwnerAdmin());
+
+      allow create: if isOwnerAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll(['title', 'message', 'kind', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'kind', 'scheduleTime', 'subject', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isOwnerAdmin() &&
+                       isValidId(announcementId) &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy;
+
+      allow delete: if isOwnerAdmin() && isValidId(announcementId);
+    }
+
+    // 8. Coding Lessons & Student Coding Projects
+    match /codingProjects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && (existing().published == true || existing().authorId == request.auth.uid || isOwnerAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || resource.data.authorId == request.auth.uid || isOwnerAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'title', 'language', 'code', 'likesCount', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'title', 'language', 'code', 'outputPreview', 'likesCount', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidCodingProject(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       isValidCodingProject(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwnerAdmin() ||
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'language', 'code', 'outputPreview', 'published', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().published == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(projectId) && (existing().authorId == request.auth.uid || isOwnerAdmin());
+    }
+  }
+}
